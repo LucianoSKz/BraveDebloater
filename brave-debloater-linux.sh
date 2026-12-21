@@ -597,7 +597,8 @@ term_size() {
 
 render_ui() {
   term_size; compute_visible
-  local W=$((COLS-1))  # -1: escrever na última coluna pode disparar autowrap
+  # Lista em uma única coluna, limitada a 120 colunas e sempre curta da borda: evita autowrap.
+  local W=$((COLS-1)); [ "$W" -gt 120 ] && W=120; [ "$W" -lt 39 ] && W=39
   # margem pra header (título/alvo/legenda/busca) + rodapé: nenhuma linha renderizada excede a tela
   local page=$(( LINES - 9 )); [ "$page" -lt 3 ] && page=3
   PAGE_ROWS=$page
@@ -608,16 +609,16 @@ render_ui() {
   local seln=0; for i in "${!FEAT_ID[@]}"; do [ "${SELECTED[$i]:-0}" -eq 1 ] && seln=$((seln+1)); done
   printf '\033[H\033[2J'
   local title="BraveDebloater Linux $VERSION — marcar para remover, desmarcar para restaurar"
-  printf '%s%s%s\n' "${C_ORANGE}${C_BOLD}" "${title:0:$W}" "$C_RESET"
+  printf '%s%s%s\r\n' "${C_ORANGE}${C_BOLD}" "${title:0:$W}" "$C_RESET"
   local info="Alvo: $TARGET_FILE · ativas hoje: $applied/${#FEAT_ID[@]} · backup: $BACKUP_DIR"
-  printf '%s%s%s\n' "$C_DIM" "${info:0:$W}" "$C_RESET"
+  printf '%s%s%s\r\n' "$C_DIM" "${info:0:$W}" "$C_RESET"
   local legend="[ ] restaurar/reativar   [x] remover/desativar   ATIVO = já aplicado no Brave"
-  printf '%s%s%s\n' "$C_DIM" "${legend:0:$W}" "$C_RESET"
-  [ -n "$FILTER" ] && printf '%s/buscar: %s%s\n' "$C_CYAN" "${FILTER:0:$((COLS-10))}" "$C_RESET"
+  printf '%s%s%s\r\n' "$C_DIM" "${legend:0:$W}" "$C_RESET"
+  [ -n "$FILTER" ] && printf '%s/buscar: %s%s\r\n' "$C_CYAN" "${FILTER:0:$((W-10))}" "$C_RESET"
   local end=$(( OFFSET + page )); [ "$end" -gt "${#VISIBLE[@]}" ] && end="${#VISIBLE[@]}"
   local vi row cur mark state btxt bcolor label id reason avail labelw badge
   for ((vi=OFFSET; vi<end; vi++)); do
-    row="${VISIBLE[$vi]}"; [ "$vi" -eq "$CURSOR" ] && cur="▶" || cur=" "
+    row="${VISIBLE[$vi]}"; [ "$vi" -eq "$CURSOR" ] && cur=">" || cur=" "
     if row_selected "$row"; then mark="[x]"; else mark="[ ]"; fi
     if [ "$row" -lt "${#FEAT_ID[@]}" ]; then
       state="${FEAT_STATE[$row]}"; label="${FEAT_LABEL[$row]}"; id="${FEAT_ID[$row]}"; reason="${FEAT_REASON[$row]}"
@@ -632,25 +633,25 @@ render_ui() {
       DIVERGENTE) btxt="DIVERGENTE"; bcolor="$C_RED";;
       PREFS) btxt="PERFIL"; bcolor="$C_DIM";;
       EXTRA) btxt="EXTRA"; bcolor="$C_CYAN";;
-      *) btxt="ausente"; bcolor="$C_DIM";;
+      *) btxt="AUSENTE"; bcolor="$C_DIM";;
     esac
     printf -v badge '%s%-10s%s' "$bcolor" "$btxt" "$C_RESET"
     # largura visível fixa: cursor(1)+esp(1)+mark(3)+esp(1)+badge(10)+esp(1) = 17; label até 30; resto é a descrição
-    if [ "$COLS" -ge 72 ]; then labelw=30; avail=$((COLS-51));
-    elif [ "$COLS" -ge 48 ]; then labelw=$((COLS-18)); avail=0;
+    if [ "$W" -ge 71 ]; then labelw=30; avail=$((W-50));
+    elif [ "$W" -ge 47 ]; then labelw=$((W-17)); avail=0;
     else labelw=10; avail=0; fi
     [ "$avail" -lt 0 ] && avail=0
     [ "$avail" -gt 0 ] && reason="${reason:0:$avail}" || reason=""
     if [ "$vi" -eq "$CURSOR" ]; then printf '%s%s%s' "$C_BOLD" "$cur" "$C_RESET"; else printf '%s' "$cur"; fi
     printf ' %s %s %-*s' "$mark" "$badge" "$labelw" "${label:0:$labelw}"
     [ -n "$reason" ] && printf ' — %s%s%s' "$C_DIM" "$reason" "$C_RESET"
-    printf '\n'
+    printf '\r\n'
   done
-  printf '\n'
+  printf '\r\n'
   local foot="Marcados: $seln para remover · desmarcados serão restaurados (Enter revisa)"
-  printf '%s%s%s\n' "$C_BOLD" "${foot:0:$W}" "$C_RESET"
-  local help="↑↓ navegar · Espaço marcar · ←→ ±10 · PgUp/PgDn página · Enter revisar · q sair · a tudo · n nada · s/h/e presets · / buscar"
-  printf '%s%s%s\n' "$C_DIM" "${help:0:$W}" "$C_RESET"
+  printf '%s%s%s\r\n' "$C_BOLD" "${foot:0:$W}" "$C_RESET"
+  local help="Setas navegar · Espaco marcar · <-/-> +-10 · PgUp/PgDn pagina · Enter revisar · q sair · a tudo · n nada · s/h/e presets · / buscar"
+  printf '%s%s%s\r\n' "$C_DIM" "${help:0:$W}" "$C_RESET"
 }
 # Lê uma tecla do fd 3 (aberto uma vez em interactive_ui, para nenhum byte
 # de sequência de seta se perder entre leituras). Seta KEY_KIND
@@ -745,7 +746,6 @@ interactive_ui() {
   local key esc="" n sel
   local searching=0
   while true; do
-    render_ui
     render_ui
     read_key
     key="$KEY_CHAR"
