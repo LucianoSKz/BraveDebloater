@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Linux native build (this fork): `linux/brave-debloater-linux.sh` is a dependency-free Bash version (needs only `python3`) of the PowerShell tool. It opens an interactive checklist to mark features for removal or restore, previews the diff before writing, supports the Standard/High/Extreme presets, `--only`/`--exclude`, `--lock-shields`, `--profile-prefs`, DNS-over-HTTPS modes, `--doctor`, `--export`, and backup undo (`--undo-backup`). It reads the same `config/policies.json` and writes `/etc/brave/policies/managed/BraveDebloater.json` with `sudo` only at write time.
+
 ## 0.11.1 - 2026-12-17
 
 - **For scripts that manage backups:** `-KeepLatestBackups` and `-PruneBackupsOlderThanDays` now reject blank, negative and fractional counts. Omit an option instead of passing `-1` to leave it off. An explicit `0` can still remove every backup with `-Apply`. Both parameters now bind as `Object` so the script can validate input before PowerShell converts it to a number.
