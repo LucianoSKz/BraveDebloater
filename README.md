@@ -99,15 +99,6 @@ sudo pwsh ./Invoke-BraveDebloat.ps1 -Apply
 sudo pwsh ./Invoke-BraveDebloat.ps1 -UndoFromBackup Latest -Apply
 ```
 
-Prefer a native Linux version with no PowerShell dependency? Run the interactive Bash build instead: it opens a checklist where you mark what to remove or restore, previews every change, and backs up before writing.
-
-```bash
-./linux/brave-debloater-linux.sh              # interactive checklist
-./linux/brave-debloater-linux.sh --preset Standard --apply
-```
-
-See [linux/README.md](linux/README.md) for keys, restore/undo, and CLI options. This fork adds the native script; the PowerShell tool above remains the reference implementation.
-
 On macOS, Wallet, Rewards, and the other Standard policies require a configuration profile. The export defaults to Brave Stable. Add `-Channel Beta` or `-Channel Nightly` if you use that channel.
 
 ```powershell
