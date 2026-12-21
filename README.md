@@ -39,7 +39,7 @@ Sem argumentos, num terminal, ele abre mostrando o estado atual de cada recurso 
 
 | Tecla | Ação |
 | --- | --- |
-| `↑` `↓` ou `j`/`k` | navegar |
+| `↑` `↓` navegar · `←` `→` ±10 linhas · `PgUp`/`PgDn` página · `Home`/`End` início/fim | (as teclas `j`/`k` também navegam) |
 | `Espaço` | marcar para **remover** / desmarcar para **restaurar** |
 | `a` | marcar tudo para remover |
 | `n` | desmarcar tudo (restaurar tudo) |

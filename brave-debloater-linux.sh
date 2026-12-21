@@ -33,7 +33,7 @@ MANIFEST_FILE=""
 # Estado da UI interativa
 declare -a FEAT_ID=() FEAT_LABEL=() FEAT_REASON=() FEAT_POLICIES=() FEAT_STATE=()
 declare -a SELECTED=() VISIBLE=()
-CURSOR=0 OFFSET=0 FILTER=""
+CURSOR=0 OFFSET=0 FILTER="" PAGE_ROWS=10 KEY_KIND="char" KEY_CHAR=""
 SHIELDS_SEL=0 PREFS_SEL=0
 
 die() { printf 'Erro: %s\n' "$*" >&2; exit 1; }
@@ -568,13 +568,15 @@ apply_preset_to_ui() { # $1 = nome do preset
 }
 
 compute_visible() {
-  VISIBLE=(); local i t="${#FEAT_ID[@]}"
+  VISIBLE=(); local i t="${#FEAT_ID[@]}" needle="" hay=""
+  [ -n "$FILTER" ] && needle="$(printf '%s' "$FILTER" | tr '[:upper:]' '[:lower:]')"
   for i in $(seq 0 $((t+1))); do
     if [ -z "$FILTER" ]; then VISIBLE+=("$i"); else
       if [ "$i" -lt "$t" ]; then
-        case "${FEAT_ID[$i]} ${FEAT_LABEL[$i]} ${FEAT_REASON[$i]}" in *"$FILTER"*) VISIBLE+=("$i");; esac
-      elif [ "$i" -eq "$t" ]; then case "shields travar" in *"$FILTER"*) VISIBLE+=("$i");; esac
-      else case "perfil preferences perfil" in *"$FILTER"*) VISIBLE+=("$i");; esac; fi
+        hay="$(printf '%s %s %s' "${FEAT_ID[$i]}" "${FEAT_LABEL[$i]}" "${FEAT_REASON[$i]}" | tr '[:upper:]' '[:lower:]')"
+      elif [ "$i" -eq "$t" ]; then hay="shields travar lock-shields";
+      else hay="perfil preferences perfil profile-prefs"; fi
+      case "$hay" in *"$needle"*) VISIBLE+=("$i");; esac
     fi
   done
   [ "${#VISIBLE[@]}" -gt 0 ] || VISIBLE=(0)
@@ -597,6 +599,7 @@ render_ui() {
   term_size; compute_visible
   # margem pra header (título/alvo/legenda/busca) + rodapé: nenhuma linha renderizada excede a tela
   local page=$(( LINES - 9 )); [ "$page" -lt 3 ] && page=3
+  PAGE_ROWS=$page
   if [ "$CURSOR" -lt "$OFFSET" ]; then OFFSET="$CURSOR"; fi
   if [ "$CURSOR" -ge $(( OFFSET + page )) ]; then OFFSET=$(( CURSOR - page + 1 )); fi
   local applied=0 i
@@ -645,9 +648,71 @@ render_ui() {
   printf '\n'
   local foot="Marcados: $seln para remover · desmarcados serão restaurados (Enter revisa)"
   printf '%s%s%s\n' "$C_BOLD" "${foot:0:$COLS}" "$C_RESET"
-  local help="↑↓/jk navegar · Espaço alternar · a tudo · n nada · s/h/e presets · / buscar · Enter revisar · q sair"
+  local help="↑↓ navegar · Espaço marcar · ←→ ±10 · PgUp/PgDn página · Enter revisar · q sair · a tudo · n nada · s/h/e presets · / buscar"
   printf '%s%s%s\n' "$C_DIM" "${help:0:$COLS}" "$C_RESET"
 }
+# Lê uma tecla do fd 3 (aberto uma vez em interactive_ui, para nenhum byte
+# de sequência de seta se perder entre leituras). Seta KEY_KIND
+# (char|up|down|left|right|pageup|pagedown|home|end|esc) e KEY_CHAR.
+# Suporta CSI (setas do Konsole/xterm) e SS3 (modo cursor de aplicação).
+read_key() {
+  KEY_KIND="char"; KEY_CHAR=""
+  IFS= read -rsn1 -u 3 KEY_CHAR || { KEY_CHAR="q"; return; }
+  [ "$KEY_CHAR" = $'\x1b' ] || return
+  local c2="" c3="" c4=""
+  IFS= read -rsn1 -t 0.05 -u 3 c2 || { KEY_KIND="esc"; return; }
+  case "$c2" in
+    '[')
+      IFS= read -rsn1 -t 0.05 -u 3 c3 || { KEY_KIND="esc"; return; }
+      case "$c3" in
+        A) KEY_KIND="up";;
+        B) KEY_KIND="down";;
+        C) KEY_KIND="right";;
+        D) KEY_KIND="left";;
+        H) KEY_KIND="home";;
+        F) KEY_KIND="end";;
+        5|6|1|4)
+          IFS= read -rsn1 -t 0.05 -u 3 c4 || { KEY_KIND="esc"; return; }
+          if [ "$c4" = '~' ]; then
+            case "$c3" in
+              5) KEY_KIND="pageup";; 6) KEY_KIND="pagedown";;
+              1) KEY_KIND="home";; 4) KEY_KIND="end";;
+            esac
+          else KEY_KIND="esc"; fi
+          ;;
+        *) KEY_KIND="esc";;
+      esac
+      ;;
+    'O')
+      IFS= read -rsn1 -t 0.05 -u 3 c3 || { KEY_KIND="esc"; return; }
+      case "$c3" in
+        A) KEY_KIND="up";; B) KEY_KIND="down";;
+        C) KEY_KIND="right";; D) KEY_KIND="left";;
+        H) KEY_KIND="home";; F) KEY_KIND="end";;
+        *) KEY_KIND="esc";;
+      esac
+      ;;
+    *) KEY_KIND="esc";;
+  esac
+}
+
+nav_key() {
+  compute_visible
+  local last=$(( ${#VISIBLE[@]} - 1 ))
+  case "$1" in
+    up) CURSOR=$((CURSOR-1));;
+    down) CURSOR=$((CURSOR+1));;
+    left) CURSOR=$((CURSOR-10));;
+    right) CURSOR=$((CURSOR+10));;
+    pageup) CURSOR=$((CURSOR-${PAGE_ROWS:-10}));;
+    pagedown) CURSOR=$((CURSOR+${PAGE_ROWS:-10}));;
+    home) CURSOR=0; OFFSET=0;;
+    end) CURSOR=$last;;
+  esac
+  [ "$CURSOR" -lt 0 ] && CURSOR=0
+  [ "$CURSOR" -gt "$last" ] && CURSOR=$last
+}
+
 interactive_ui() {
   load_features
   command -v tput >/dev/null 2>&1 || die "tput não encontrado (ncurses). Instale ncurses ou use os modos --preset/--only."
@@ -656,6 +721,7 @@ interactive_ui() {
   trap 'stty "$saved_stty" </dev/tty 2>/dev/null; printf "\033[?25h"; exit 130' INT
   trap 'stty "$saved_stty" </dev/tty 2>/dev/null; printf "\033[?25h"' EXIT
   stty raw -echo </dev/tty 2>/dev/null || die "não consegui pôr o terminal em modo interativo via /dev/tty"
+  exec 3</dev/tty
   printf '\033[?25l'
   # seleção inicial: preset/only do CLI, senão o estado atual (permite restaurar desfazendo)
   local i
@@ -678,33 +744,29 @@ interactive_ui() {
   local searching=0
   while true; do
     render_ui
-    IFS= read -rsn1 -u 3 key 3</dev/tty || key=q
+    render_ui
+    read_key
+    key="$KEY_CHAR"
     if [ "$searching" -eq 1 ]; then
+      case "$KEY_KIND" in
+        up|down|left|right|pageup|pagedown|home|end) nav_key "$KEY_KIND"; continue;;
+        esc) searching=0; FILTER=""; CURSOR=0; OFFSET=0; compute_visible; continue;;
+      esac
       # read -n1 devolve vazio para Enter (o bash remove o delimitador)
       case "$key" in
         ''|$'\r'|$'\n') searching=0;;
-        $'\x1b') searching=0; FILTER=""; CURSOR=0; OFFSET=0; compute_visible;;
         $'\x7f'|$'\b') FILTER="${FILTER%?}"; CURSOR=0; OFFSET=0;;
-        'q') FILTER="${FILTER}q";;
         *) FILTER="${FILTER}${key}"; CURSOR=0; OFFSET=0;;
       esac
       continue
     fi
+    case "$KEY_KIND" in
+      up|down|left|right|pageup|pagedown|home|end) nav_key "$KEY_KIND"; continue;;
+      esc) FILTER=""; CURSOR=0; OFFSET=0; compute_visible; continue;;
+    esac
     case "$key" in
-      $'\x1b')
-        IFS= read -rsn1 -t 0.01 -u 3 esc 3</dev/tty || esc=""
-        if [ "$esc" = "[" ]; then
-          IFS= read -rsn1 -t 0.01 -u 3 esc 3</dev/tty || esc=""
-          case "$esc" in
-            A) CURSOR=$((CURSOR-1)); [ "$CURSOR" -lt 0 ] && CURSOR=0;;
-            B) compute_visible; CURSOR=$((CURSOR+1)); [ "$CURSOR" -ge "${#VISIBLE[@]}" ] && CURSOR=$(( ${#VISIBLE[@]} - 1 ));;
-          esac
-        else
-          FILTER=""; CURSOR=0; OFFSET=0; compute_visible
-        fi
-        ;;
-      'k') CURSOR=$((CURSOR-1)); [ "$CURSOR" -lt 0 ] && CURSOR=0;;
-      'j') compute_visible; CURSOR=$((CURSOR+1)); [ "$CURSOR" -ge "${#VISIBLE[@]}" ] && CURSOR=$(( ${#VISIBLE[@]} - 1 ));;
+      'k') nav_key up;;
+      'j') nav_key down;;
       ' ') compute_visible; row_toggle "${VISIBLE[$CURSOR]}";;
       'a') for ((n=0;n<${#FEAT_ID[@]};n++)); do SELECTED[$n]=1; done;;
       'n') for ((n=0;n<${#FEAT_ID[@]};n++)); do SELECTED[$n]=0; done;;
@@ -737,6 +799,7 @@ interactive_ui() {
       *) ;;
     esac
   done
+  exec 3<&-
   stty "$saved_stty" </dev/tty 2>/dev/null; printf '\033[?25h'
   trap - EXIT INT
   echo "saiu sem alterar nada."
@@ -787,7 +850,8 @@ BraveDebloater Linux $VERSION — versão nativa (sem PowerShell)
 Uso: $0 [opções]
 
 Sem opções, num terminal: abre a lista interativa.
-  ↑↓/jk navegar · ESpaço marcar/desmarcar · a tudo · n nada
+  ↑↓ navegar · ←→ ±10 linhas · PgUp/PgDn página · Espaço marcar/desmarcar
+  (j/k também navegam; a=tudo, n=nada, s/h/e=presets, / buscar)
   s/h/e presets Standard/High/Extreme · / buscar · Enter revisar · q sair
   Marcado = remover/desativar o recurso. Desmarcado = restaurar (volta ao
   padrão do Brave, removendo a política da nossa chave).
