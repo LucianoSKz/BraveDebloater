@@ -597,6 +597,7 @@ term_size() {
 
 render_ui() {
   term_size; compute_visible
+  local W=$((COLS-1))  # -1: escrever na última coluna pode disparar autowrap
   # margem pra header (título/alvo/legenda/busca) + rodapé: nenhuma linha renderizada excede a tela
   local page=$(( LINES - 9 )); [ "$page" -lt 3 ] && page=3
   PAGE_ROWS=$page
@@ -607,11 +608,11 @@ render_ui() {
   local seln=0; for i in "${!FEAT_ID[@]}"; do [ "${SELECTED[$i]:-0}" -eq 1 ] && seln=$((seln+1)); done
   printf '\033[H\033[2J'
   local title="BraveDebloater Linux $VERSION — marcar para remover, desmarcar para restaurar"
-  printf '%s%s%s\n' "${C_ORANGE}${C_BOLD}" "${title:0:$COLS}" "$C_RESET"
+  printf '%s%s%s\n' "${C_ORANGE}${C_BOLD}" "${title:0:$W}" "$C_RESET"
   local info="Alvo: $TARGET_FILE · ativas hoje: $applied/${#FEAT_ID[@]} · backup: $BACKUP_DIR"
-  printf '%s%s%s\n' "$C_DIM" "${info:0:$COLS}" "$C_RESET"
+  printf '%s%s%s\n' "$C_DIM" "${info:0:$W}" "$C_RESET"
   local legend="[ ] restaurar/reativar   [x] remover/desativar   ATIVO = já aplicado no Brave"
-  printf '%s%s%s\n' "$C_DIM" "${legend:0:$COLS}" "$C_RESET"
+  printf '%s%s%s\n' "$C_DIM" "${legend:0:$W}" "$C_RESET"
   [ -n "$FILTER" ] && printf '%s/buscar: %s%s\n' "$C_CYAN" "${FILTER:0:$((COLS-10))}" "$C_RESET"
   local end=$(( OFFSET + page )); [ "$end" -gt "${#VISIBLE[@]}" ] && end="${#VISIBLE[@]}"
   local vi row cur mark state btxt bcolor label id reason avail labelw badge
@@ -635,8 +636,8 @@ render_ui() {
     esac
     printf -v badge '%s%-10s%s' "$bcolor" "$btxt" "$C_RESET"
     # largura visível fixa: cursor(1)+esp(1)+mark(3)+esp(1)+badge(10)+esp(1) = 17; label até 30; resto é a descrição
-    if [ "$COLS" -ge 72 ]; then labelw=30; avail=$((COLS-50));
-    elif [ "$COLS" -ge 48 ]; then labelw=$((COLS-17)); avail=0;
+    if [ "$COLS" -ge 72 ]; then labelw=30; avail=$((COLS-51));
+    elif [ "$COLS" -ge 48 ]; then labelw=$((COLS-18)); avail=0;
     else labelw=10; avail=0; fi
     [ "$avail" -lt 0 ] && avail=0
     [ "$avail" -gt 0 ] && reason="${reason:0:$avail}" || reason=""
@@ -647,9 +648,9 @@ render_ui() {
   done
   printf '\n'
   local foot="Marcados: $seln para remover · desmarcados serão restaurados (Enter revisa)"
-  printf '%s%s%s\n' "$C_BOLD" "${foot:0:$COLS}" "$C_RESET"
+  printf '%s%s%s\n' "$C_BOLD" "${foot:0:$W}" "$C_RESET"
   local help="↑↓ navegar · Espaço marcar · ←→ ±10 · PgUp/PgDn página · Enter revisar · q sair · a tudo · n nada · s/h/e presets · / buscar"
-  printf '%s%s%s\n' "$C_DIM" "${help:0:$COLS}" "$C_RESET"
+  printf '%s%s%s\n' "$C_DIM" "${help:0:$W}" "$C_RESET"
 }
 # Lê uma tecla do fd 3 (aberto uma vez em interactive_ui, para nenhum byte
 # de sequência de seta se perder entre leituras). Seta KEY_KIND
@@ -720,7 +721,8 @@ interactive_ui() {
   # restaura o terminal ao sair, mesmo com Ctrl-C
   trap 'stty "$saved_stty" </dev/tty 2>/dev/null; printf "\033[?25h"; exit 130' INT
   trap 'stty "$saved_stty" </dev/tty 2>/dev/null; printf "\033[?25h"' EXIT
-  stty raw -echo </dev/tty 2>/dev/null || die "não consegui pôr o terminal em modo interativo via /dev/tty"
+  # sem 'raw': raw desliga OPOST e o \n não volta à coluna 0 (linhas em escada no Konsole)
+  stty -echo -icanon -isig </dev/tty 2>/dev/null || die "não consegui pôr o terminal em modo interativo via /dev/tty"
   exec 3</dev/tty
   printf '\033[?25l'
   # seleção inicial: preset/only do CLI, senão o estado atual (permite restaurar desfazendo)
@@ -789,7 +791,7 @@ interactive_ui() {
               [ -n "${TMPPLAN:-}" ] && rm -f "$TMPPLAN"
               trap - EXIT INT; exit 0;;
             v|V)
-              stty raw -echo </dev/tty 2>/dev/null; printf '\033[?25l'; continue;;
+              stty -echo -icanon -isig </dev/tty 2>/dev/null; printf '\033[?25l'; continue;;
             *) [ -n "${TMPPLAN:-}" ] && rm -f "$TMPPLAN"; echo "cancelado, nada foi alterado."; trap - EXIT INT; exit 0;;
           esac
         else
