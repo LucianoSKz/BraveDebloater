@@ -6,11 +6,11 @@ Downloads the latest BraveDebloater release, verifies its SHA256 checksum, and e
 .DESCRIPTION
 One-line install (Windows PowerShell 5.1 or PowerShell 7 on any platform):
 
-    irm https://raw.githubusercontent.com/osfv/BraveDebloater/main/install.ps1 | iex
+    irm https://raw.githubusercontent.com/LucianoSKz/BraveDebloater/main/install.ps1 | iex
 
 Pass options by turning the download into a script block:
 
-    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/osfv/BraveDebloater/main/install.ps1))) -Version 0.11.1 -Destination C:\Tools\BraveDebloater
+    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/LucianoSKz/BraveDebloater/main/install.ps1))) -Version 0.11.1 -Destination C:\Tools\BraveDebloater
 
 Nothing about Brave is changed by this script. It only places the tool on disk and prints the preview command to run next.
 Re-running it upgrades an existing install in place and keeps the backups/ folder.

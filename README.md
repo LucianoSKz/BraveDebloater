@@ -37,8 +37,8 @@
 ![macOS](https://img.shields.io/badge/macOS-000000?style=flat-square&logo=apple&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat-square&logo=linux&logoColor=black)
 ![PowerShell](https://img.shields.io/badge/PowerShell-5391FE?style=flat-square&logo=powershell&logoColor=white)
-[![CI](https://img.shields.io/github/actions/workflow/status/osfv/BraveDebloater/ci.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI)](https://github.com/osfv/BraveDebloater/actions/workflows/ci.yml)
-[![License](https://img.shields.io/github/license/osfv/BraveDebloater?style=flat-square&label=license)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/LucianoSKz/BraveDebloater/ci.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI)](https://github.com/LucianoSKz/BraveDebloater/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/LucianoSKz/BraveDebloater?style=flat-square&label=license)](LICENSE)
 
 <p align="center">
   <img src="assets/screenshots/brave-new-tab.jpg" alt="Brave Browser new tab page with Shields stats visible" width="100%" />
@@ -75,7 +75,7 @@ You need PowerShell: Windows PowerShell 5.1 (built into Windows) or PowerShell 7
 **1. Install.** Paste this into PowerShell. It downloads the latest release, checks its SHA256 hash, and does not touch Brave.
 
 ```powershell
-irm https://raw.githubusercontent.com/osfv/BraveDebloater/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/LucianoSKz/BraveDebloater/main/install.ps1 | iex
 ```
 
 The installer prints the folder it used. Open PowerShell in that folder for the next steps. Scoop, winget, and manual downloads are covered in [docs/install.md](docs/install.md).

@@ -16,7 +16,7 @@ extracts into a folder you control, keeps `backups/` across upgrades, and prints
 runs on Windows PowerShell 5.1 and PowerShell 7. It never touches Brave.
 
 ```powershell
-irm https://raw.githubusercontent.com/osfv/BraveDebloater/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/LucianoSKz/BraveDebloater/main/install.ps1 | iex
 ```
 
 ## launcher/BraveDebloat.cs
@@ -67,7 +67,7 @@ BraveDebloat -ListBackups -BackupDirectory "$env:LOCALAPPDATA\BraveDebloater\bac
 `bravedebloat`. `persist: backups` keeps backups across upgrades. Scoop needs no approval:
 
 ```powershell
-scoop install https://raw.githubusercontent.com/osfv/BraveDebloater/main/packaging/scoop/bravedebloater.json
+scoop install https://raw.githubusercontent.com/LucianoSKz/BraveDebloater/main/packaging/scoop/bravedebloater.json
 ```
 
 `New-PackageManifests.ps1` rewrites this file for each release; commit the result after the release is

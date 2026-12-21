@@ -5,19 +5,19 @@ Back to the [README](../README.md).
 One line in PowerShell (Windows PowerShell 5.1 or PowerShell 7 on Windows, macOS, or Linux):
 
 ```powershell
-irm https://raw.githubusercontent.com/osfv/BraveDebloater/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/LucianoSKz/BraveDebloater/main/install.ps1 | iex
 ```
 
 It downloads the latest release zip and `SHA256SUMS.txt`, refuses to continue if the hash does not match, extracts to `%LOCALAPPDATA%\Programs\BraveDebloater` on Windows, or to `$XDG_DATA_HOME/BraveDebloater` on macOS and Linux (`~/.local/share/BraveDebloater` when that variable is not set), and prints the folder it used with the preview command. Running it again upgrades in place and keeps `backups/`. It does not touch Brave. To pick a version or folder:
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/osfv/BraveDebloater/main/install.ps1))) -Version 0.11.1 -Destination C:\Tools\BraveDebloater
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/LucianoSKz/BraveDebloater/main/install.ps1))) -Version 0.11.1 -Destination C:\Tools\BraveDebloater
 ```
 
 Scoop users can install straight from this repository, with a `bravedebloat` shim and `backups/` persisted across upgrades:
 
 ```powershell
-scoop install https://raw.githubusercontent.com/osfv/BraveDebloater/main/packaging/scoop/bravedebloater.json
+scoop install https://raw.githubusercontent.com/LucianoSKz/BraveDebloater/main/packaging/scoop/bravedebloater.json
 ```
 
 winget: releases from 0.5.0 ship `BraveDebloater-vX.Y.Z-windows.zip` with a `BraveDebloat.exe` launcher so the package can be listed in [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) as `osfv.BraveDebloater`. Once that listing is accepted, `winget install osfv.BraveDebloater` puts `BraveDebloat` on your `PATH`; it runs `Invoke-BraveDebloat.ps1` with the same arguments (`BraveDebloat -Preset Extreme`). Because winget owns its package folder and upgrades reinstall it, pass `-BackupDirectory` pointing outside that folder (for example `"$env:LOCALAPPDATA\BraveDebloater\backups"`) so restore points survive. See [packaging/README.md](../packaging/README.md).
