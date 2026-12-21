@@ -116,7 +116,7 @@ Use `-Customize` for an interactive yes/no prompt for each cleanup.
 
 Use `-IncludeFeature` and `-ExcludeFeature` for repeatable commands. Separate names with commas or quote the whole list when using spaces, as in `-ExcludeFeature "News LeoAI"`. The comma form `-ExcludeFeature News,LeoAI` also works through `powershell -File`, scheduled tasks, and the `BraveDebloat.exe` launcher.
 
-Use `-OnlyFeature` when you want exactly the named cleanups without starting from a preset. Copy-ready examples are in [Turn off one feature](../README.md#turn-off-one-feature).
+Use `-OnlyFeature` when you want exactly the named cleanups without starting from a preset. Copy-ready examples are in [Uso por linha de comando](../README.md#uso-por-linha-de-comando).
 
 Feature names are shown by `-ListFeatures`. Examples include `Rewards`, `Wallet`, `VPN`, `LeoAI`, `News`, `Talk`, `EmailAliases`, `Autofill`, `Translate`, and `GoogleSearchSidePanel`.
 

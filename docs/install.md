@@ -42,4 +42,4 @@ Open PowerShell in the extracted folder and run the default dry-run:
 
 Review the output before applying changes. If Windows PowerShell blocks local scripts (`Restricted` execution policy), allow them for your user once with `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`; the installer prints this hint when it applies.
 
-Next: [preview, apply, and undo](../README.md#quick-start), or read the [usage guide](usage.md).
+Next: [preview, apply, and undo](../README.md#restaurar-e-desfazer), or read the [usage guide](usage.md).
