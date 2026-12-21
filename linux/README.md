@@ -15,7 +15,7 @@ usuários da máquina; pede `sudo` só na hora de gravar esse arquivo).
 Ou baixe só o script (o manifesto de políticas vai embutido nele):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/LucianoSKz/BraveDebloater/linux-native/linux/brave-debloater-linux.sh -o brave-debloater-linux.sh
+curl -fsSL https://raw.githubusercontent.com/LucianoSKz/BraveDebloater/main/linux/brave-debloater-linux.sh -o brave-debloater-linux.sh
 chmod +x brave-debloater-linux.sh
 ./brave-debloater-linux.sh
 ```
