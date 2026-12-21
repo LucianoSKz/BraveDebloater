@@ -610,7 +610,8 @@ render_ui() {
   printf '\033[H\033[2J'
   local title="BraveDebloater Linux $VERSION — marcar para remover, desmarcar para restaurar"
   printf '%s%s%s\r\n' "${C_ORANGE}${C_BOLD}" "${title:0:$W}" "$C_RESET"
-  local info="Alvo: $TARGET_FILE · ativas hoje: $applied/${#FEAT_ID[@]} · backup: $BACKUP_DIR"
+  local bk="$BACKUP_DIR"; [ -n "${HOME:-}" ] && bk="${BACKUP_DIR/#"$HOME"/~}"
+  local info="Alvo: $TARGET_FILE · ativas: $applied/${#FEAT_ID[@]} · backup: $bk"
   printf '%s%s%s\r\n' "$C_DIM" "${info:0:$W}" "$C_RESET"
   local legend="[ ] restaurar/reativar   [x] remover/desativar   ATIVO = já aplicado no Brave"
   printf '%s%s%s\r\n' "$C_DIM" "${legend:0:$W}" "$C_RESET"
@@ -650,7 +651,7 @@ render_ui() {
   printf '\r\n'
   local foot="Marcados: $seln para remover · desmarcados serão restaurados (Enter revisa)"
   printf '%s%s%s\r\n' "$C_BOLD" "${foot:0:$W}" "$C_RESET"
-  local help="Setas navegar · Espaco marcar · <-/-> +-10 · PgUp/PgDn pagina · Enter revisar · q sair · a tudo · n nada · s/h/e presets · / buscar"
+  local help="Setas navegar · Espaco marcar · <-/-> +-10 · PgUp/PgDn · Enter revisar · q sair · a tudo/nada · s/h/e presets · / buscar"
   printf '%s%s%s\r\n' "$C_DIM" "${help:0:$W}" "$C_RESET"
 }
 # Lê uma tecla do fd 3 (aberto uma vez em interactive_ui, para nenhum byte
