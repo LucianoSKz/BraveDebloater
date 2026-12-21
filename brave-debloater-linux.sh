@@ -595,20 +595,23 @@ term_size() {
 
 render_ui() {
   term_size; compute_visible
-  local page=$(( LINES - 8 )); [ "$page" -lt 3 ] && page=3
+  # margem pra header (título/alvo/legenda/busca) + rodapé: nenhuma linha renderizada excede a tela
+  local page=$(( LINES - 9 )); [ "$page" -lt 3 ] && page=3
   if [ "$CURSOR" -lt "$OFFSET" ]; then OFFSET="$CURSOR"; fi
   if [ "$CURSOR" -ge $(( OFFSET + page )) ]; then OFFSET=$(( CURSOR - page + 1 )); fi
   local applied=0 i
   for i in "${!FEAT_ID[@]}"; do [ "${FEAT_STATE[$i]}" = "ATIVO" ] && applied=$((applied+1)); done
   local seln=0; for i in "${!FEAT_ID[@]}"; do [ "${SELECTED[$i]:-0}" -eq 1 ] && seln=$((seln+1)); done
   printf '\033[H\033[2J'
-  printf '%s%s BraveDebloater Linux %s — marcar para remover, desmarcar para restaurar %s\n' "$C_ORANGE" "$C_BOLD" "$VERSION" "$C_RESET"
-  printf '%sAlvo: %s   Políticas ativas hoje: %d   Backup: %s%s\n' "$C_DIM" "$TARGET_FILE" "$applied" "$BACKUP_DIR" "$C_RESET"
-  printf '%s[ ] restaurar/reativar   [x] remover/desativar   ATIVO = já aplicado no Brave%s\n' "$C_DIM" "$C_RESET"
-  [ -n "$FILTER" ] && printf '%s/buscar: %s%s\n' "$C_CYAN" "$FILTER" "$C_RESET"
-  printf '\n'
+  local title="BraveDebloater Linux $VERSION — marcar para remover, desmarcar para restaurar"
+  printf '%s%s%s\n' "${C_ORANGE}${C_BOLD}" "${title:0:$COLS}" "$C_RESET"
+  local info="Alvo: $TARGET_FILE · ativas hoje: $applied/${#FEAT_ID[@]} · backup: $BACKUP_DIR"
+  printf '%s%s%s\n' "$C_DIM" "${info:0:$COLS}" "$C_RESET"
+  local legend="[ ] restaurar/reativar   [x] remover/desativar   ATIVO = já aplicado no Brave"
+  printf '%s%s%s\n' "$C_DIM" "${legend:0:$COLS}" "$C_RESET"
+  [ -n "$FILTER" ] && printf '%s/buscar: %s%s\n' "$C_CYAN" "${FILTER:0:$((COLS-10))}" "$C_RESET"
   local end=$(( OFFSET + page )); [ "$end" -gt "${#VISIBLE[@]}" ] && end="${#VISIBLE[@]}"
-  local vi row cur mark state badge label id reason avail
+  local vi row cur mark state btxt bcolor label id reason avail labelw badge
   for ((vi=OFFSET; vi<end; vi++)); do
     row="${VISIBLE[$vi]}"; [ "$vi" -eq "$CURSOR" ] && cur="▶" || cur=" "
     if row_selected "$row"; then mark="[x]"; else mark="[ ]"; fi
@@ -620,26 +623,31 @@ render_ui() {
       state="EXTRA"; label="Preferências de perfil"; id="--profile-prefs"; reason="Fundos da nova aba e ícones (exige Brave fechado)"
     fi
     case "$state" in
-      ATIVO) badge="${C_GREEN}ATIVO${C_RESET}";;
-      PARCIAL) badge="${C_ORANGE}PARCIAL${C_RESET}";;
-      DIVERGENTE) badge="${C_RED}DIVERGENTE${C_RESET}";;
-      PREFS) badge="${C_DIM}PERFIL${C_RESET}";;
-      EXTRA) badge="${C_CYAN}EXTRA${C_RESET}";;
-      *) badge="${C_DIM}ausente${C_RESET}";;
+      ATIVO) btxt="ATIVO"; bcolor="$C_GREEN";;
+      PARCIAL) btxt="PARCIAL"; bcolor="$C_ORANGE";;
+      DIVERGENTE) btxt="DIVERGENTE"; bcolor="$C_RED";;
+      PREFS) btxt="PERFIL"; bcolor="$C_DIM";;
+      EXTRA) btxt="EXTRA"; bcolor="$C_CYAN";;
+      *) btxt="ausente"; bcolor="$C_DIM";;
     esac
-    avail=$(( COLS - 46 )); [ "$avail" -lt 8 ] && avail=8
-    reason="${reason:0:$avail}"
-    if [ "$vi" -eq "$CURSOR" ]; then
-      printf '%s%s%s %s %-10s %-30s %s — %s%s\n' "$C_BOLD" "$cur" "$C_RESET" "$mark" "$badge" "${label:0:30}" "$C_DIM" "$reason" "$C_RESET"
-    else
-      printf '%s %s %-10s %-30s %s\n' "$cur" "$mark" "$badge" "${label:0:30}" "${C_DIM}${reason}${C_RESET}"
-    fi
+    printf -v badge '%s%-10s%s' "$bcolor" "$btxt" "$C_RESET"
+    # largura visível fixa: cursor(1)+esp(1)+mark(3)+esp(1)+badge(10)+esp(1) = 17; label até 30; resto é a descrição
+    if [ "$COLS" -ge 72 ]; then labelw=30; avail=$((COLS-50));
+    elif [ "$COLS" -ge 48 ]; then labelw=$((COLS-17)); avail=0;
+    else labelw=10; avail=0; fi
+    [ "$avail" -lt 0 ] && avail=0
+    [ "$avail" -gt 0 ] && reason="${reason:0:$avail}" || reason=""
+    if [ "$vi" -eq "$CURSOR" ]; then printf '%s%s%s' "$C_BOLD" "$cur" "$C_RESET"; else printf '%s' "$cur"; fi
+    printf ' %s %s %-*s' "$mark" "$badge" "$labelw" "${label:0:$labelw}"
+    [ -n "$reason" ] && printf ' — %s%s%s' "$C_DIM" "$reason" "$C_RESET"
+    printf '\n'
   done
   printf '\n'
-  printf '%sMarcados: %d para remover · desmarcados serão restaurados (Enter revisa)%s\n' "$C_BOLD" "$seln" "$C_RESET"
-  printf '%s↑↓/jk navegar · ESpaço alternar · a tudo · n nada · s/h/e presets · / buscar · Enter revisar · q sair%s\n' "$C_DIM" "$C_RESET"
+  local foot="Marcados: $seln para remover · desmarcados serão restaurados (Enter revisa)"
+  printf '%s%s%s\n' "$C_BOLD" "${foot:0:$COLS}" "$C_RESET"
+  local help="↑↓/jk navegar · Espaço alternar · a tudo · n nada · s/h/e presets · / buscar · Enter revisar · q sair"
+  printf '%s%s%s\n' "$C_DIM" "${help:0:$COLS}" "$C_RESET"
 }
-
 interactive_ui() {
   load_features
   command -v tput >/dev/null 2>&1 || die "tput não encontrado (ncurses). Instale ncurses ou use os modos --preset/--only."
