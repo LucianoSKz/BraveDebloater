@@ -113,6 +113,6 @@ Três formas, da mais cirúrgica pra mais ampla:
 
 Fork de [osfv/BraveDebloater](https://github.com/osfv/BraveDebloater) — o trabalho original (PowerShell, manifesto de políticas, testes) é do upstream; este fork adiciona a versão nativa para Linux. Sem afiliação com a Brave Software.
 
-Nomes e valores de políticas vêm da documentação oficial de Group Policy do Brave ([support.brave.app](https://support.brave.app/hc/en-us/articles/360039248271-Group-Policy) e os [templates oficiais](https://brave-browser-downloads.s3.brave.com/latest/policy_templates.zip), validados contra o template `160.1.103.49`).
+Nomes e valores de políticas vêm da documentação oficial de Group Policy do Brave ([support.brave.app](https://support.brave.app/hc/en-us/articles/360039248271-Group-Policy) e os [templates oficiais](https://brave-browser-downloads.s3.brave.com/latest/policy_templates.zip), validados contra o template `160.1.104.10`).
 
 Licença [MIT](LICENSE), igual ao upstream.
