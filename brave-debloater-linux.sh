@@ -146,6 +146,14 @@ def check_safety(names):
             if re.search(pat, n):
                 sys.stderr.write(f"Política bloqueada por segurança (padrão {pat}): {n}\n"); sys.exit(3)
 
+def managed_value(definition):
+    # Espelha ConvertTo-ManagedPolicyValue do upstream: DWord 0/1 vira booleano no JSON
+    # (o Brave rejeita 1/0 onde espera true/false); enum >=2 e String/Json ficam como estão.
+    value = definition.get("value")
+    if definition.get("type") == "DWord" and isinstance(value, int) and not isinstance(value, bool) and value in (0, 1):
+        return bool(value)
+    return value
+
 def desired_policies(selected_ids, lock_shields, dns_mode, dns_templates):
     desired = {}
     for fid in selected_ids:
@@ -153,10 +161,10 @@ def desired_policies(selected_ids, lock_shields, dns_mode, dns_templates):
         if not f: sys.stderr.write(f"Recurso desconhecido: {fid}\n"); sys.exit(3)
         for p in (f.get("policies") or []):
             if p not in POLICIES: sys.stderr.write(f"Política fora do manifesto: {p}\n"); sys.exit(3)
-            desired[p] = POLICIES[p]["value"]
+            desired[p] = managed_value(POLICIES[p])
     if lock_shields:
         for p in expand_preset("ShieldBaseline"):
-            desired[p] = POLICIES[p]["value"]
+            desired[p] = managed_value(POLICIES[p])
     remove = set()
     if dns_mode:
         ctl = M.get("dnsControl", {})
